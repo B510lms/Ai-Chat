@@ -51,7 +51,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, nextTick } from 'vue';
 import axios from 'axios';
 import { marked } from 'marked';
 
@@ -110,6 +110,9 @@ const sendMessage = () => {
   const botMesg = { sender: "bot", content: "" };
   messages.value.push(botMesg);
 
+  // 立即滚动到底部（用户消息发出后）
+  scrollToBottom();
+
   // 使用 EventSource 流式接收数据
   const eventSource = new EventSource(`http://localhost:9090/stream?prompt=${encodeURIComponent(userText)}`);
 
@@ -119,6 +122,9 @@ const sendMessage = () => {
     botMesg.content += event.data; // 累加AI回复内容
 
     messages.value = [...messages.value]; // 更新消息列表
+
+    // 每次收到AI回复时滚动到底部
+    scrollToBottom();
   };
 
   // 监听错误结束事件
@@ -135,6 +141,8 @@ const loadHistory = async () => {
       sender: msg.sender,
       content: msg.content
     }));
+    // 历史数据加载完成后滚动到底部
+    nextTick(scrollToBottom)
   } catch (error) {
     console.error("加载历史消息失败:", error);
   }
@@ -142,6 +150,22 @@ const loadHistory = async () => {
 
 // 页面加载时获取历史消息
 onMounted(loadHistory);
+
+//滚动条滑到底部
+const chatBox = ref(null); // 确保模板中的 ref="chatBox" 已定义
+
+const scrollToBottom = () => {
+  nextTick(() => {
+    if (chatBox.value) {
+      chatBox.value.scrollTop = chatBox.value.scrollHeight;
+      // 如果需要平滑滚动：
+      // chatBox.value.scrollTo({
+      //   top: chatBox.value.scrollHeight,
+      //   behavior: 'smooth'
+      // });
+    }
+  });
+};
 
 </script>
 
@@ -155,11 +179,11 @@ html, body {
 .chat-container {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 16px);  /* 减去顶部和底部的间距 */
+  height: calc(100vh - 30px);  /* 减去顶部和底部的间距 */
   width: 100%;
   max-width: 800px;
   margin: auto;
-  border: 1px solid #ccc;
+  /* border: 1px solid #ccc; */
   border-radius: 8px;
   overflow: hidden;
   background-color: #fff;
